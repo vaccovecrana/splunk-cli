@@ -21,6 +21,7 @@ var (
 	app      string
 	username string
 	client   *splunk.Client
+	version  = "dev"
 )
 
 func main() {
@@ -38,7 +39,13 @@ func main() {
 		fmt.Fprintln(w, "Options:")
 		flag.PrintDefaults()
 	}
+	versionFlag := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
+
+	if *versionFlag {
+		fmt.Printf("splunk version %s\n", version)
+		return
+	}
 
 	if err := run(ctx, flag.Args()); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)

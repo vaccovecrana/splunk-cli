@@ -1,10 +1,8 @@
 name: release
 
 on:
-  push:
-    # run only against tags
-    tags:
-      - "*"
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -13,14 +11,20 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - run: git fetch --force --tags
+      - run: git checkout ${{ github.event.release.tag_name }}
+      - name: Verify VERSION matches release tag
+        run: |
+          [ "${TAG#v}" = "$(cat VERSION)" ] || { echo "release tag '${TAG}' does not match VERSION file '$(cat VERSION)'"; exit 1; }
+        env:
+          TAG: ${{ github.event.release.tag_name }}
       - name: Set up Go
-        uses: actions/setup-go@v3
+        uses: actions/setup-go@v4
         with:
-          go-version: ">=1.22.0"
+          go-version: '1.24'
           cache: true
 
       - run: go generate -v ./...
@@ -28,11 +32,12 @@ jobs:
       - run: go test -v ./...
 
       # https://gist.github.com/asukakenji/f15ba7e588ac42795f421b48b8aede63
-      - run: CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -o splunk_${{ github.ref_name }}_darwin_amd64 .
-      - run: CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -o splunk_${{ github.ref_name }}_darwin_arm64 .
-      - run: CGO_ENABLED=0 GOOS=linux GOARCH=386 go build -o splunk_${{ github.ref_name }}_linux_386 .
-      - run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o splunk_${{ github.ref_name }}_linux_amd64 .
-      - run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o splunk_${{ github.ref_name }}_linux_arm64 .
+      - run: CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags "-X main.version=$(cat VERSION)" -o splunk_${{ github.event.release.tag_name }}_darwin_amd64 .
+      - run: CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags "-X main.version=$(cat VERSION)" -o splunk_${{ github.event.release.tag_name }}_darwin_arm64 .
+      - run: CGO_ENABLED=0 GOOS=linux GOARCH=386 go build -ldflags "-X main.version=$(cat VERSION)" -o splunk_${{ github.event.release.tag_name }}_linux_386 .
+      - run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "-X main.version=$(cat VERSION)" -o splunk_${{ github.event.release.tag_name }}_linux_amd64 .
+      - run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "-X main.version=$(cat VERSION)" -o splunk_${{ github.event.release.tag_name }}_linux_arm64 .
+      - run: CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "-X main.version=$(cat VERSION)" -o splunk_${{ github.event.release.tag_name }}_windows_amd64.exe .
 
       # create checksums.txt
       - run: shasum -a 256 splunk_* > checksums.txt
@@ -41,9 +46,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            splunk_${{ github.ref_name }}_darwin_amd64
-            splunk_${{ github.ref_name }}_darwin_arm64
-            splunk_${{ github.ref_name }}_linux_386
-            splunk_${{ github.ref_name }}_linux_amd64
-            splunk_${{ github.ref_name }}_linux_arm64
+            splunk_${{ github.event.release.tag_name }}_darwin_amd64
+            splunk_${{ github.event.release.tag_name }}_darwin_arm64
+            splunk_${{ github.event.release.tag_name }}_linux_386
+            splunk_${{ github.event.release.tag_name }}_linux_amd64
+            splunk_${{ github.event.release.tag_name }}_linux_arm64
+            splunk_${{ github.event.release.tag_name }}_windows_amd64.exe
             checksums.txt

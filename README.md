@@ -20,13 +20,13 @@ Binaries are available for:
 Download the binary for your platform from the [release page](https://github.com/kitproj/splunk-cli/releases).
 
 ```bash
-VERSION=v0.0.1
+VERSION=$(curl -fsSL https://raw.githubusercontent.com/kitproj/splunk-cli/main/VERSION)
 
 PLATFORM=$(uname -s | tr '[:upper:]' '[:lower:]')
 
 ARCH=$(uname -m | sed 's/x86_64/amd64/' | sed 's/aarch64/arm64/')
 
-sudo curl -fsL -o /usr/local/bin/splunk https://github.com/kitproj/splunk-cli/releases/download/${VERSION}/splunk_${VERSION}_${PLATFORM}_${ARCH}
+sudo curl -fsL -o /usr/local/bin/splunk https://github.com/kitproj/splunk-cli/releases/download/v${VERSION}/splunk_v${VERSION}_${PLATFORM}_${ARCH}
 
 sudo chmod +x /usr/local/bin/splunk
 ```
@@ -87,6 +87,7 @@ Usage:
   splunk configure <host> - Configure Splunk host and token (reads token from stdin)
   splunk search <query> [earliest-time] [latest-time] - Run a Splunk search query
   splunk mcp-server - Start MCP server (stdio transport)
+  splunk --version - Print the version
 ```
 
 #### Examples
